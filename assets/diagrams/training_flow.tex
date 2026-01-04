@@ -1,0 +1,76 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc,decorations.pathreplacing}
+
+\begin{document}
+
+\tikzset{
+    phase/.style={rectangle, draw, fill=blue!30, text width=10em, text centered, rounded corners, minimum height=4em, font=\bfseries},
+    step/.style={rectangle, draw, fill=green!20, text width=8em, text centered, minimum height=2.5em, font=\small},
+    decision/.style={diamond, draw, fill=yellow!20, text width=6em, text centered, minimum height=3em, font=\small},
+    arrow/.style={thick,->,>=stealth,line width=2pt},
+}
+
+\begin{tikzpicture}[node distance=2cm, auto]
+
+% Title
+\node[font=\LARGE\bfseries] at (0,11) {Training Pipeline};
+
+% Phase 1: Data Loading
+\node[phase] (load) at (0,9.5) {Phase 1:\\Data Loading};
+\node[step, below=0.5cm of load] (load1) {Load trajectories\\from dataset};
+\node[step, below=0.5cm of load1] (load2) {Normalize features\\$\tilde{o}_t = \frac{o_t - \mu}{\sigma}$};
+\node[step, below=0.5cm of load2] (load3) {Split train/val\\80\% / 20\%};
+
+% Phase 2: Model Initialization
+\node[phase, right=3cm of load] (init) {Phase 2:\\Initialization};
+\node[step, below=0.5cm of init] (init1) {Initialize encoder\\$\theta \sim \mathcal{N}(0, 0.01)$};
+\node[step, below=0.5cm of init1] (init2) {Set hyperparameters\\$\eta, \tau, d$};
+\node[step, below=0.5cm of init2] (init3) {Initialize optimizer\\Adam($\theta$)};
+
+% Phase 3: Training Loop
+\node[phase] (train) at (0,3) {Phase 3:\\Training Loop};
+\node[step, below=0.5cm of train] (train1) {Sample batch\\$B = \{(o^i_1, \ldots, o^i_T)\}$};
+\node[step, below=0.5cm of train1] (train2) {Forward pass\\$z^i_t = f_\theta(o^i_t)$};
+\node[step, below=0.5cm of train2] (train3) {Compute loss\\$\mathcal{L}(\{z^i_t\})$};
+\node[step, below=0.5cm of train3] (train4) {Backward pass\\$\nabla_\theta \mathcal{L}$};
+\node[step, below=0.5cm of train4] (train5) {Update weights\\$\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}$};
+
+% Phase 4: Validation
+\node[phase, right=3cm of train] (val) {Phase 4:\\Validation};
+\node[step, below=0.5cm of val] (val1) {Get val batch};
+\node[step, below=0.5cm of val1] (val2) {Compute val loss};
+\node[step, below=0.5cm of val2] (val3) {Measure coherence\\$\frac{1}{T-1}\sum_t z_t^\top z_{t+1}$};
+\node[decision, below=0.5cm of val3] (val4) {Converged?};
+
+% Phase 5: Output
+\node[phase] (output) at (0,-5) {Phase 5:\\Output};
+\node[step, below=0.5cm of output] (out1) {Save model\\weights $\theta^*$};
+\node[step, below=0.5cm of out1] (out2) {Extract\\representations};
+\node[step, below=0.5cm of out2] (out3) {Evaluate on\\downstream tasks};
+
+% Flow arrows
+\draw[arrow] (load3) -- (init);
+\draw[arrow] (init3) -- (train);
+\draw[arrow] (train5) -- (val);
+\draw[arrow] (val4) -- node[right] {No} (train);
+\draw[arrow] (val4) -- node[above] {Yes} ++(3,0) |- (output);
+\draw[arrow] (out3) -- ++(0,-1);
+
+% Epoch counter
+\node[draw,thick,fill=orange!20,text width=7em,align=center] at (-4,0) {
+    \textbf{For each epoch:}\\
+    $e = 1, 2, \ldots, E$
+};
+
+% Batch size indicator
+\node[draw,thick,fill=cyan!20,text width=7em,align=center] at (6,0) {
+    \textbf{Batch size:}\\
+    $|B| = 5\text{--}10$\\
+    trajectories
+};
+
+\end{tikzpicture}
+
+\end{document}

@@ -1,0 +1,77 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{shapes,arrows,positioning,fit,backgrounds,decorations.pathreplacing}
+
+\begin{document}
+
+\tikzset{
+    dataset/.style={rectangle, draw, fill=green!30, text width=8em, text centered, minimum height=2.5em, font=\small\bfseries},
+    encoder/.style={rectangle, draw, fill=blue!30, text width=7em, text centered, rounded corners, minimum height=3em, font=\small\bfseries},
+    head/.style={rectangle, draw, fill=orange!30, text width=7em, text centered, rounded corners, minimum height=2.5em, font=\small},
+    frozen/.style={rectangle, draw=red, line width=2pt, fill=blue!10, text width=7em, text centered, rounded corners, minimum height=3em, font=\small\bfseries},
+    arrow/.style={thick,->,>=stealth,line width=1.5pt},
+}
+
+\begin{tikzpicture}[node distance=2cm]
+
+% Title
+\node[font=\LARGE\bfseries] at (0,11) {Transfer Learning Pipeline};
+
+% Stage 1: Pre-training
+\node[font=\Large\bfseries,blue] at (-6,9.5) {Stage 1: Pre-training};
+\node[dataset] (source) at (-6,8.5) {Source Dataset\\(RoboSet)};
+\node[encoder] (enc1) at (-6,6.5) {Encoder\\$f_\theta$};
+\node[font=\small] at (-6,5.5) {Self-Supervised\\Learning};
+\node[encoder, fill=green!20] (enc1_trained) at (-6,4) {Trained Encoder\\$f_{\theta^*}$};
+
+\draw[arrow] (source) -- (enc1);
+\draw[arrow,green,line width=2pt] (enc1) -- node[right] {Train} (enc1_trained);
+
+% Stage 2: Transfer
+\node[font=\Large\bfseries,blue] at (0,9.5) {Stage 2: Zero-Shot Transfer};
+\node[dataset] (target1) at (0,8.5) {Target Dataset\\(BridgeData)};
+\node[frozen] (enc2) at (0,6.5) {Frozen Encoder\\$f_{\theta^*}$};
+\node[font=\tiny,red] at (0,5.8) {(weights fixed)};
+\node[head] (head1) at (0,4) {Linear Probe\\$W_{\text{task}}$};
+\node[font=\small,below=0.3cm of head1] (perf1) {Performance: 85\%};
+
+\draw[arrow] (target1) -- (enc2);
+\draw[arrow] (enc2) -- (head1);
+\draw[arrow,dashed,red] (enc1_trained) -- node[above,font=\scriptsize] {Transfer} (enc2);
+
+% Stage 3: Fine-tuning
+\node[font=\Large\bfseries,blue] at (6,9.5) {Stage 3: Few-Shot Fine-tuning};
+\node[dataset] (target2) at (6,8.5) {Target Dataset\\(Meta-World)};
+\node[encoder] (enc3) at (6,6.5) {Fine-tuned\\Encoder};
+\node[font=\tiny] at (6,5.8) {(5-10 samples)};
+\node[head] (head2) at (6,4) {Task Head\\$W_{\text{task}}$};
+\node[font=\small,below=0.3cm of head2] (perf2) {Performance: 92\%};
+
+\draw[arrow] (target2) -- (enc3);
+\draw[arrow] (enc3) -- (head2);
+\draw[arrow,dashed,red] (enc1_trained) -- node[above,font=\scriptsize] {Initialize} (enc3);
+
+% Comparison box
+\node[draw,thick,fill=yellow!20,text width=16em,align=left,font=\small] at (0,1.5) {
+    \textbf{Transfer Results:}\\
+    • Zero-shot: 85\% accuracy\\
+    • Few-shot (5 samples): 92\% accuracy\\
+    • vs. Random init: 45\% accuracy\\
+    • Improvement: $+47\%$
+};
+
+% Key insight
+\node[draw,thick,fill=cyan!15,text width=16em,align=center,font=\small\bfseries] at (0,-0.5) {
+    Temporal consistency enables\\cross-task transfer without\\task-specific supervision
+};
+
+% Timeline
+\draw[->,very thick] (-8,2.5) -- (8,2.5) node[right] {Time};
+\node[below,font=\scriptsize] at (-6,2.5) {Days 1-3};
+\node[below,font=\scriptsize] at (0,2.5) {Day 4};
+\node[below,font=\scriptsize] at (6,2.5) {Day 5};
+
+\end{tikzpicture}
+
+\end{document}

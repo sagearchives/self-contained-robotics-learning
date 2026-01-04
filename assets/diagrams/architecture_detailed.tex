@@ -1,0 +1,95 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usetikzlibrary{shapes,arrows,positioning,fit,backgrounds,calc,decorations.pathreplacing}
+
+\begin{document}
+
+\tikzset{
+    block/.style={rectangle, draw, fill=blue!20, text width=7em, text centered, rounded corners, minimum height=3em, font=\small\bfseries},
+    wideblock/.style={rectangle, draw, fill=blue!20, text width=12em, text centered, rounded corners, minimum height=3em, font=\small\bfseries},
+    data/.style={rectangle, draw, fill=green!20, text width=8em, text centered, minimum height=2.5em, font=\small},
+    process/.style={rectangle, draw, fill=orange!20, text width=9em, text centered, rounded corners, minimum height=3em, font=\small\bfseries},
+    loss/.style={rectangle, draw, fill=red!20, text width=11em, text centered, rounded corners, minimum height=4em, font=\scriptsize},
+    output/.style={rectangle, draw, fill=purple!20, text width=8em, text centered, rounded corners, minimum height=2.5em, font=\small\bfseries},
+    arrow/.style={thick,->,>=stealth,line width=1.5pt},
+    dasharrow/.style={thick,->,>=stealth,line width=1.5pt,dashed},
+}
+
+\begin{tikzpicture}[node distance=1.8cm, auto]
+
+% Title
+\node[font=\Large\bfseries] (title) at (0,10) {Temporal Consistency Framework Architecture};
+
+% Input
+\node[data] (input) at (0,8.5) {Robot Trajectory\\$\mathcal{T} = \{o_1, o_2, \ldots, o_T\}$};
+
+% Temporal Windowing
+\node[process, below of=input] (window) {Temporal Window\\$W_t = [o_{t-k}, \ldots, o_t, \ldots, o_{t+k}]$};
+
+% Encoder Network
+\node[block, below of=window] (encoder) {Encoder Network\\$f_\theta: \mathcal{O} \to \mathcal{Z}$};
+
+% Encoder details (side)
+\node[data, right=4cm of encoder, text width=10em] (enc_detail) {
+    \textbf{Encoder Architecture:}\\
+    $h^{(1)} = \text{ReLU}(W_1 o_t + b_1)$\\
+    $h^{(2)} = W_2 h^{(1)} + b_2$\\
+    $z_t = \frac{h^{(2)}}{\|h^{(2)}\|_2}$
+};
+
+% Embeddings
+\node[data, below of=encoder] (embed) {Representations\\$\mathcal{Z} = \{z_1, z_2, \ldots, z_T\}$\\where $z_t \in \mathbb{R}^d$};
+
+% Loss computation
+\node[loss, below of=embed] (loss) {
+    \textbf{Temporal Consistency Loss:}\\
+    $\mathcal{L} = -\frac{1}{T-1}\sum_{t=1}^{T-1}\log\frac{\exp(\text{sim}(z_t, z_{t+1})/\tau)}{\sum_{j\neq t}\exp(\text{sim}(z_t, z_j)/\tau)}$\\
+    where $\text{sim}(z_i, z_j) = z_i^\top z_j$
+};
+
+% Gradient flow
+\node[process, left=4cm of loss] (grad) {Gradient Descent\\$\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}$};
+
+% Output
+\node[output, below of=loss] (output) {Task-Agnostic\\Representations};
+
+% Main flow arrows
+\draw[arrow] (input) -- (window);
+\draw[arrow] (window) -- (encoder);
+\draw[arrow] (encoder) -- (embed);
+\draw[arrow] (embed) -- (loss);
+\draw[arrow] (loss) -- (output);
+
+% Gradient flow
+\draw[dasharrow] (loss) -- (grad);
+\draw[dasharrow] (grad) |- (encoder);
+
+% Encoder detail connection
+\draw[-,dashed,gray,thick] (encoder) -- (enc_detail);
+
+% Self-supervision annotation
+\node[font=\small\bfseries,blue] at (3.5,4) {Self-Supervised};
+\node[font=\small,blue] at (3.5,3.5) {Learning Signal};
+
+% Key principle box
+\node[draw,thick,fill=yellow!20,text width=11em,align=center,font=\small\bfseries] at (-5,1.5) {
+    \textbf{Temporal Smoothness:}\\
+    $\text{sim}(z_t, z_{t+\Delta t}) \propto \frac{1}{\Delta t}$\\
+    Nearby frames similar\\
+    Distant frames different
+};
+
+% Hyperparameters box
+\node[draw,thick,fill=cyan!10,text width=9em,align=left,font=\scriptsize] at (5,0) {
+    \textbf{Hyperparameters:}\\
+    $d$: embedding dimension\\
+    $\tau$: temperature\\
+    $\eta$: learning rate\\
+    $k$: window size
+};
+
+\end{tikzpicture}
+
+\end{document}

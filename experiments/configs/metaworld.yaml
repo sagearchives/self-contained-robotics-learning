@@ -1,0 +1,6 @@
+dataset:
+  name: metaworld
+  task: reach
+model:
+  input_dim: 64
+  hidden_dim: 48

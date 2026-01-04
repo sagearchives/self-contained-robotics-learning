@@ -1,0 +1,5 @@
+dataset:
+  name: bridgedata
+model:
+  input_dim: 96
+  hidden_dim: 64

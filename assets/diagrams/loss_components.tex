@@ -1,0 +1,82 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{shapes,arrows,positioning,fit,backgrounds}
+
+\begin{document}
+
+\tikzset{
+    component/.style={rectangle, draw, fill=blue!20, text width=10em, text centered, rounded corners, minimum height=3.5em, font=\small\bfseries},
+    formula/.style={rectangle, draw, fill=green!15, text width=14em, text centered, minimum height=3em, font=\scriptsize},
+    purpose/.style={rectangle, draw=none, fill=yellow!15, text width=9em, text centered, minimum height=2em, font=\tiny},
+}
+
+\begin{tikzpicture}[node distance=2.5cm]
+
+% Title
+\node[font=\LARGE\bfseries] at (0,9) {Loss Function Components};
+
+% Main loss
+\node[component] (main) at (0,7.5) {Total Loss\\$\mathcal{L}_{\text{total}}$};
+
+% Components
+\node[component, below left=2cm and 2cm of main] (info) {InfoNCE Loss\\$\mathcal{L}_{\text{NCE}}$};
+\node[component, below of=main] (smooth) {Smoothness Loss\\$\mathcal{L}_{\text{smooth}}$};
+\node[component, below right=2cm and 2cm of main] (triplet) {Triplet Loss\\$\mathcal{L}_{\text{triplet}}$};
+
+% Formulas
+\node[formula, below=0.5cm of info] (info_form) {
+    $\mathcal{L}_{\text{NCE}} = -\sum_t \log\frac{e^{s(z_t, z_{t+1})/\tau}}{\sum_j e^{s(z_t, z_j)/\tau}}$
+};
+
+\node[formula, below=0.5cm of smooth] (smooth_form) {
+    $\mathcal{L}_{\text{smooth}} = \frac{1}{T-1}\sum_t \|z_{t+1} - z_t\|^2_2$
+};
+
+\node[formula, below=0.5cm of triplet] (triplet_form) {
+    $\mathcal{L}_{\text{triplet}} = \sum_t [\|z_t - z_{t+1}\|^2 - \|z_t - z_{t-1}\|^2 + m]_+$
+};
+
+% Purpose boxes
+\node[purpose, below=0.3cm of info_form] (info_purp) {Maximize similarity\\between adjacent\\frames};
+
+\node[purpose, below=0.3cm of smooth_form] (smooth_purp) {Encourage gradual\\temporal changes};
+
+\node[purpose, below=0.3cm of triplet_form] (triplet_purp) {Enforce temporal\\ordering};
+
+% Weighted combination
+\node[formula, below=4cm of main] (combined) {
+    $\mathcal{L}_{\text{total}} = \lambda_1\mathcal{L}_{\text{NCE}} + \lambda_2\mathcal{L}_{\text{smooth}} + \lambda_3\mathcal{L}_{\text{triplet}}$
+};
+
+% Arrows from components to main
+\draw[->,thick,blue] (info) -- (main) node[midway,left,font=\tiny] {$\lambda_1 = 1.0$};
+\draw[->,thick,blue] (smooth) -- (main) node[midway,right,font=\tiny] {$\lambda_2 = 0.1$};
+\draw[->,thick,blue] (triplet) -- (main) node[midway,right,font=\tiny] {$\lambda_3 = 0.5$};
+
+% Connections to formulas
+\draw[-,dashed,gray] (info) -- (info_form);
+\draw[-,dashed,gray] (smooth) -- (smooth_form);
+\draw[-,dashed,gray] (triplet) -- (triplet_form);
+
+\draw[-,dashed,gray] (info_form) -- (info_purp);
+\draw[-,dashed,gray] (smooth_form) -- (smooth_purp);
+\draw[-,dashed,gray] (triplet_form) -- (triplet_purp);
+
+% Final arrow
+\draw[->,thick,red,line width=2pt] (main) -- (combined);
+
+% Key notation box
+\node[draw,thick,fill=cyan!10,text width=12em,align=left,font=\scriptsize] at (7,4) {
+    \textbf{Notation:}\\
+    $z_t$: embedding at time $t$\\
+    $s(\cdot, \cdot)$: cosine similarity\\
+    $\tau$: temperature parameter\\
+    $m$: margin for triplet loss\\
+    $[\cdot]_+$: $\max(0, \cdot)$\\
+    $\lambda_i$: weight coefficients
+};
+
+\end{tikzpicture}
+
+\end{document}

@@ -1,0 +1,11 @@
+name: robot-learning
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+  - numpy
+  - matplotlib
+  - scikit-learn
+  - pip:
+    - pyyaml
+    - seaborn
